@@ -68,11 +68,13 @@ plotVar(result.diablo.tcga, legend = TRUE) # plot the variables
 
 ## Multiblock sPLS-DA (sparse)
 
-`mixOmics` also provides the multiblock sparse PLS-DA function (`block.splsda`), here we need to specify for each component the number of features we are looking for (we will get 2 components here). Note that the number of features to select for each omic and component is given from the DIABLO tutorial and was presumably empirically determined by scanning a number of possible values for a combination that gave an 'optimal' model (not likely guaranteed to be a globally optimal model, but a locally optimal one). This is in line with the supervised nature of this approach, i.e. the user specifies the groups of samples and the number of features directly.
+`mixOmics` also provides the multiblock sparse PLS-DA function (`block.splsda`), here we need to specify for each component the number of features we are looking for (we will get 2 components here). The number of features to select for each omic and component (`keepX`) was chosen with mixOmics' recommended procedure, `tune.block.splsda()`: it tries a grid of values (5 to 30 features per omic and component), measures the classification error of the subtypes in 5-fold cross-validation (5 repeats), and keeps the combination with the lowest error. The code is in `setup/tune_diablo_tcga.R` and runs in under a minute. The grid is coarse, so these are sensible values and not guaranteed optima. This is in line with the supervised nature of this approach, i.e. the user specifies the groups of samples and the number of features directly.
+
+We use 2 components because there are three subtypes, which need two to be separated. Cross-validation (`perf()`) on the non-sparse model would allow 3 or 4, but the gain is small and the plots are easier to read with two.
 
 ```{r, fig.width=8}
 # set the number of features to use for the X datasets
-list.keepX = list(mirna = c(16, 17), mrna = c(18,5), protein = c(5, 5)) 
+list.keepX = list(mirna = c(10, 5), mrna = c(15, 5), protein = c(10, 5))
 
 # run the method
 result.sparse.diablo.tcga <-  block.splsda(X, Y, keepX = list.keepX) 

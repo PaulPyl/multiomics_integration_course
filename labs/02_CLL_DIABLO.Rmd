@@ -87,12 +87,23 @@ for(cidx in seq(1,nComp)){
 These plots are not super useful like this yet so let us add some regularisation (or, more accurately, a selection of the desired number of output features) and rerun the analysis in sparse mode.
 
 ```{r}
-nFeatures <- 10
-toKeep <- lapply(theX, function(x) rep(nFeatures, nComp))
+toKeep <- list(
+  mRNA        = c(25, 50, 25),
+  Methylation = c(25,  5,  5),
+  Drugs       = c(20, 10, 20),
+  Mutations   = c( 2,  2,  2)
+)
+toKeep <- toKeep[names(theX)]
 print(toKeep)
 ```
 
-We will tell DIABLO to keep 10 features in each of the three components, this is a bit arbitrary and we should investigate the results carefully to adapt these numbers to our desired output, i.e. some components should probably retain more or less features in some of the omics we put in. We will use this general limit of 10 for all omics and components for now.
+`keepX` is the number of features DIABLO keeps in each omic (rows) for each component (entries). We did not pick these by eye: they come from mixOmics' recommended procedure, `tune.block.splsda()`. It tries a grid of values for every omic and component, and for each combination measures how well the model classifies IGHV status in 5-fold cross-validation (3 repeats), then keeps the combination with the lowest error. The code is in `setup/tune_diablo_cll.R`. It takes about 40 minutes, so we give you its result here instead of running it during the lab.
+
+Some things to note when reading these numbers:
+
+- The grid was coarse (4 values per omic), so treat them as sensible values, not exact optima.
+- IGHV has only two groups, so the first component carries most of the classification signal, and cross-validation (`perf()`) does not find that more components improve it. Components 2 and 3 are still worth keeping: they capture other structure in the data, such as trisomy12.
+- Only 2 mutations are kept per component: there are just a few informative mutation features in the data.
 
 ```{r}
 result.diablo.cll <- block.splsda(X = theX, Y = theY$IGHV_Group, ncomp = nComp, keepX = toKeep) # run the method
@@ -116,7 +127,9 @@ for(cidx in seq(1,nComp)){
 }
 ```
 
-We can also see that the signal from trisomy12 has actually been split over components 2 and 3, maybe not what we really want and an indication that two components would have been enough?
+With the tuned numbers, trisomy12 now sits cleanly on component 2 and is no longer split over components 2 and 3. Component 3 picks up other mutations (FAT4, PRPF8).
+
+One thing to think about: the mutation block contains `IGHV` itself, the very variable we are predicting. It gets selected on component 1, so the mutation block separates the groups by construction. Would you remove it before drawing conclusions from this block?
 
 ## Add GeneNames to the mRNA loadings to make it easier to interprete
 ```{r}

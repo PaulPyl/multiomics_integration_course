@@ -5,6 +5,8 @@ integration, using **MOFA2** and **mixOmics DIABLO**.
 
 Instructor: Paul-Theodor Pyl (NBIS / SciLifeLab)
 
+Students: start with [`STUDENT_GUIDE.md`](STUDENT_GUIDE.md).
+
 ## Layout
 
 | Path | Contents |

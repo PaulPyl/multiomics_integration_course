@@ -32,8 +32,13 @@ plenty for the lab.
 1. Open the course repository on GitHub and click **Code → Codespaces →
    Create codespace on main**. If you are offered a machine type, choose
    **4-core**.
-2. Wait about a minute. A browser tab opens with RStudio. If it doesn't, open the
-   **Ports** tab at the bottom and click the globe next to port 8787.
+2. Wait about a minute. The Codespace opens in a **VS Code** window; this is
+   normal, RStudio runs next to it. A second browser tab with RStudio may open
+   by itself (allow pop-ups if your browser asks). If not, open the **Ports** tab
+   in the bottom panel of VS Code and click the globe icon next to port **8787**
+   (RStudio). If the page does not load, remove the 8787 row (right-click →
+   Stop Forwarding Port), click **Add Port**, enter `8787`, and use the globe
+   icon again.
 3. In RStudio's Files pane, open `multiomics_integration_course`, then click
    `multiomics_integration_course.Rproj` to open it as a project.
 4. Continue from step 3 above: run `source("setup/check_server.R")` and work

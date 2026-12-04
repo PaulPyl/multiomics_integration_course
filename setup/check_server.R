@@ -3,7 +3,12 @@
 #
 # Unlike check_env.R this assumes nothing about pixi. It reports what the labs
 # will actually find, so gaps show up before the students hit them.
+#
+# Everything runs inside local() so no variables are left in your session. (An
+# earlier version left a variable called `t` behind, which broke `lapply(X, t)`
+# in the labs when they were knitted from the same console.)
 
+local({
 ok <- TRUE
 line <- function(status, label, detail = "") {
   cat(sprintf("[%-4s] %-34s %s\n", status, label, detail))
@@ -118,3 +123,4 @@ if (requireNamespace("mixOmics", quietly = TRUE))
 cat("\n")
 if (ok) cat("Everything the labs need is here.\n") else
   cat("Gaps found - see FAIL lines. Fix before the session, not during.\n")
+})

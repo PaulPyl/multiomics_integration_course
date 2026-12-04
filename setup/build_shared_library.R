@@ -36,7 +36,7 @@ STEPS        <- strsplit(Sys.getenv("KIMN20_STEPS", unset = "r,python,perms,veri
 PACKAGES <- c(
   # CRAN
   "rmarkdown", "knitr", "tidyverse", "data.table", "randomForest",
-  "survminer", "reticulate",
+  "survminer", "reticulate", "psych", "magick",
   # Bioconductor
   "MOFA2", "MOFAdata", "mixOmics", "BiocStyle", "AnnotationHub", "ensembldb"
 )

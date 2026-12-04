@@ -1,0 +1,9 @@
+{
+  "name": "KIMN20 multi-omics lab",
+  "build": { "dockerfile": "../Dockerfile", "context": ".." },
+  "overrideCommand": false,
+  "containerEnv": { "DISABLE_AUTH": "true" },
+  "forwardPorts": [8787],
+  "portsAttributes": { "8787": { "label": "RStudio", "onAutoForward": "openBrowser" } },
+  "hostRequirements": { "cpus": 4, "memory": "16gb" }
+}

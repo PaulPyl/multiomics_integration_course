@@ -19,6 +19,32 @@ $code-block-font-size: 0.62em;
 
 /*-- scss:rules --*/
 
+// Lato is shipped with the deck (fonts/, SIL Open Font License, see
+// fonts/OFL.txt; woff2 files from the @fontsource/lato npm package, latin
+// subset). With embed-resources these are inlined into the HTML, so the deck
+// looks the same offline and in viewers that block Google Fonts.
+//
+// The path is relative to where Quarto writes the compiled theme,
+// slides_files/libs/revealjs/dist/theme/, i.e. five levels below lecture/.
+// A plain "fonts/..." resolves inside that folder and is silently not embedded.
+$font-dir: "../../../../../fonts";
+@font-face {
+  font-family: "Lato"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("#{$font-dir}/lato-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato"; font-style: italic; font-weight: 400; font-display: swap;
+  src: url("#{$font-dir}/lato-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("#{$font-dir}/lato-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lato"; font-style: italic; font-weight: 700; font-display: swap;
+  src: url("#{$font-dir}/lato-latin-700-italic.woff2") format("woff2");
+}
+
 .reveal h2 {
   border: none;
   margin-bottom: 0.6em;
@@ -110,3 +136,21 @@ $code-block-font-size: 0.62em;
 .reveal .slide-logo {
   max-height: 42px !important;
 }
+
+// Slide number (enabled by `slide-number: c/t` in the YAML). Quarto's theme
+// pins it to the top-right corner when a logo is set. Centre it on its own
+// line just above the footer text instead: the logo has the bottom-right
+// corner and the slide-menu button the bottom-left.
+// `top: auto` is needed: with both top and bottom set, top wins.
+.reveal .slide-number {
+  top: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  bottom: 34px !important;
+  font-family: $font-family-sans-serif;
+  font-size: 0.5em !important;
+  color: #8a9895 !important;
+  background-color: transparent !important;
+}
+.reveal .slide-number a { color: #8a9895; }

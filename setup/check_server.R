@@ -63,7 +63,7 @@ cat("\n")
 
 pkgs <- c("MOFA2", "MOFAdata", "mixOmics", "tidyverse", "data.table",
           "randomForest", "survival", "survminer", "BiocStyle", "rmarkdown",
-          "reticulate", "AnnotationHub", "ensembldb", "MASS")
+          "reticulate", "AnnotationHub", "ensembldb", "MASS", "psych", "magick")
 ip   <- installed.packages()
 core <- rownames(ip)[ip[, "Priority"] %in% c("base", "recommended")]  # ships with R itself
 has_shared <- length(shared_libs) > 0

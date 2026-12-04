@@ -13,6 +13,9 @@ format:
     logo: figures/nbis_logo.png
     footer: "KIMN20 2026 &mdash; Multi-Omics Integration"
     embed-resources: true
+    # MathML is drawn by the browser itself; MathJax/KaTeX would be fetched
+    # from a CDN when the deck opens, which fails offline.
+    html-math-method: mathml
     code-line-numbers: false
     fig-align: center
     fig-format: svg
@@ -31,55 +34,67 @@ source("_figures.R")
 ## Learning objectives
 
 ::: {.incremental}
-- What an "omic" is, for our purposes: **a matrix**
-- How a linear model is **fitted** &mdash; and what a **weight** means
-- What **regularisation** buys you, and what it costs
-- **Supervised vs. unsupervised**, and why you would pick either
-- **MOFA** and **DIABLO**: one of each, on the same data, in the lab
+- What an "omic" is for our purposes: a matrix
+- How a linear model is fitted, and what a weight means
+- What regularisation gives you, and what it costs
+- Supervised vs. unsupervised methods, and when to use which
+- MOFA and DIABLO: one of each, run on the same data in the lab
 :::
 
 ::: notes
 90 minutes. Three question pauses, marked in the notes: after the framing
 (~min 15), after the concepts block (~min 45), after MOFA (~min 72).
 
-Keep this slide to 30 seconds. The recap near the end is where we check these off.
+Spend about 30 seconds here. We come back to this list at the end.
 :::
 
-## What is an omic?
+## What is an omic, and what do we integrate?
 
 :::: {.columns}
 
-::: {.column width="46%"}
-An **abstraction**: data about a set of samples.
+::: {.column width="33%"}
+![](figures/omics_matrices.png){height="500"}
+:::
 
-- Rows are **features**, columns are **samples**
-- Quantitative *or* qualitative
-- Sample sets should overlap across omics
-- Some missingness is permissible
+::: {.column width="67%"}
+![](figures/integration_panels.png){width="100%"}
+
+::: {.caption}
+Illustration from mixomics.org
+:::
+
+- An omic is a matrix: **features** (rows) measured on **samples** (columns)
+- **N-integration**: several omics on the same samples. This is the lecture.
+- *P-integration*: the same omic across several studies
 
 ::: {.fragment}
-- Just a **stack of matrices** sharing their sample axis
-- **Thousands of features, tens to hundreds of samples**
+- Typically thousands of features and tens to hundreds of samples
 :::
-:::
-
-::: {.column width="54%"}
-![](figures/omics_matrices.png){height="470"}
 :::
 
 ::::
 
 ::: notes
-Everything downstream is "matrices that share their columns". If this slide does
-not land, nothing else will.
+Everything after this slide is about matrices that share their samples, so make
+sure this one is clear.
 
-Assay types to name out loud rather than put on the slide: RNA/DNA-seq
-(expression, SNVs, SVs), proteomics (MS, antibody), methylation, chromatin
-interaction (HiC, 4C), immunohistochemistry, drug response, microbiome. Ask the
-room which they work with - cheap engagement, and it tells you where to pitch.
+Left: one matrix per assay, all measured on the same people. Values can be
+quantitative or qualitative, and some missing values are fine (the hatched
+cells); the sample sets just need to overlap.
 
-The fragment plants p >> n. Say the numbers: 5000 genes, 200 patients. That
-asymmetry is what makes regularisation necessary rather than optional.
+Right: the same idea seen from above. Single omics is one matrix. N-integration
+stacks several matrices on the same samples, which is our case. P-integration
+puts the same kind of matrix from different studies side by side. Both together
+is called MINT; we will not cover it.
+
+Assay types to mention rather than list on the slide: RNA/DNA-seq (expression,
+SNVs, SVs), proteomics (MS, antibody-based), methylation, chromatin interaction
+(HiC, 4C), immunohistochemistry, drug response, microbiome. Ask the room which
+of these they work with. It gets people talking and tells you where to pitch
+the rest.
+
+The fragment introduces p >> n. Give concrete numbers, e.g. 5000 genes and 200
+patients. This imbalance is the reason we need regularisation later.
 
 PAUSE FOR QUESTIONS (~min 15).
 :::
@@ -95,61 +110,92 @@ PAUSE FOR QUESTIONS (~min 15).
 fig_linear_model()
 ```
 
-- Orange gaps = the **residuals**, what the model got wrong
-- **Fitting** = choose the weights $b$ so that $Xb$ lands close to $y$
-- A **weight** = how much one feature contributes
+- The orange lines are the **residuals**: what the model gets wrong
+- **Fitting** means choosing the weights $b$ so that $Xb$ is close to $y$
+- A **weight** says how much one feature contributes to the prediction
 
 ::: notes
-This is the foundation slide. Do not rush it, and do not assume the room has
-seen it before - some will have, some will not.
+Take your time here; some of the room will have seen this before and some will
+not.
 
-Left panel: one feature, one line. The orange segments are the residuals. The
-fit is whatever choice of b makes them collectively small - "least squares"
-because we add up their squares.
+Left panel: one feature, one line. The orange segments are the residuals. Least
+squares chooses b so that the sum of the squared residuals is as small as
+possible.
 
-Right panel: the same statement with many features at once. y is the outcome,
-X is the data matrix from the previous slide, b holds one weight per feature.
-Point out that this is the SAME matrix picture, and that we will see it once
-more when MOFA shows up.
+Right panel: the same model with many features. y is the outcome, X is the data
+matrix from the previous slide, and b has one weight per feature. Point out that
+this is the same matrix picture as before; it comes back once more with MOFA.
 
-Trace the shapes with a finger - the drawing is to scale, so this works:
-X is n rows by p columns, so y is as TALL as X (one entry per sample), and b is
-as tall as X is WIDE (one entry per feature).
+The drawing is to scale, so you can trace the shapes: X has n rows and p
+columns, so y is as tall as X (one value per sample), and b is as tall as X is
+wide (one weight per feature).
 
-And note that b is taller than X: more weights to pin down than samples to do it
-with. That is the whole of the next slide, so plant it here.
+b is taller than X: there are more weights to estimate than samples to estimate
+them from. That is the problem on the next slide.
 
-The word "weight" is the one to make stick - it comes back on every remaining
-slide.
+Make sure "weight" sticks. We use the word on every remaining slide.
 :::
 
 ## Too many features
 
-- Thousands of features, few samples &rarr; **more knobs than data**
-- Plain least squares fits the noise perfectly, and generalises badly
+- Thousands of features, a few hundred samples: more weights than data points
+- Least squares then fits the noise along with the signal, and predicts new
+  samples poorly
 
-::: {.fragment}
-**Fix: penalise the weights.** LASSO minimises
+:::: {.columns}
 
-$$\underbrace{\tfrac{1}{N}\lVert y - Xb \rVert_2^2}_{\text{fit the data}} \;+\; \underbrace{\lambda \lVert b \rVert_1}_{\text{keep weights small}}$$
+::: {.column width="50%"}
+```{r}
+#| label: blocks-ls
+#| fig-width: 5.6
+#| fig-height: 2.6
+fig_blocks_ls()
+```
+:::
 
-- $\lambda$ sets the exchange rate between the two terms
-- Turn it up and weights go to **exactly zero**
-- The model **selects features** for you
+::: {.column .fragment fragment-index=1 width="50%"}
+```{r}
+#| label: blocks-lasso
+#| fig-width: 5.6
+#| fig-height: 2.6
+fig_blocks_lasso()
+```
+:::
+
+::::
+
+::: {.fragment fragment-index=1}
+LASSO adds a penalty on the size of the weights. Fitting the model means
+choosing the $b$ that makes the **sum of the two terms** as small as possible:
+
+$$\min_b \; \underbrace{\tfrac{1}{N}\lVert y - Xb \rVert_2^2}_{\text{fit the data}} \;+\; \underbrace{\lambda \lVert b \rVert_1}_{\text{keep the weights small}}$$
+
+The larger $\lambda$, the more weights become exactly zero, and those features
+drop out of the model.
 :::
 
 ::: notes
-Tie straight back to the previous slide: same y, same X, same b - we are only
-adding a second term to the thing we minimise.
+Same y, same X, same b as on the previous slide, drawn cell by cell now: one
+cell of b per feature, darker orange for a larger weight.
 
-Do not derive anything. The two-term structure is the whole message: one term
-wants to fit, the other wants to stay simple, and lambda decides who wins.
+Left: least squares gives every feature a weight, including the ones that are
+only noise.
 
-"Exactly zero" is the part worth stressing, and it is what the next slide shows.
-That is also what "sparse" means when MOFA and DIABLO say it later.
+Click: with the penalty, most weights are exactly zero (the white cells marked
+0). The matching columns of X are greyed out, because a feature with weight
+zero no longer affects the prediction. Only three features are left in this
+sketch.
+
+The formula has two terms, and fitting means finding the b that makes their
+sum smallest. The first term is small when the model fits the data, the second
+is small when the weights are small, and lambda sets the balance between them.
+Plain least squares is the same with lambda = 0. No derivation needed.
+
+Stress "exactly zero". That is what "sparse" means when MOFA and DIABLO use the
+word later, and it is what the next slide shows on simulated data.
 :::
 
-## What the penalty actually does
+## What the penalty does &ndash; a simulated example
 
 ```{r}
 #| label: lasso-paths
@@ -158,27 +204,25 @@ That is also what "sparse" means when MOFA and DIABLO say it later.
 fig_lasso_paths()
 ```
 
-- As $\lambda$ grows (rightwards), noise weights hit **exactly zero** first
-- Feature selection falls out of the fit
+- As $\lambda$ increases (to the right), the noise weights reach zero first
+- So the fit itself selects the features
 
 ::: {.caption}
-Toy example: 60 simulated samples, 40 features &mdash; **orange** = the 5 that
-carry real signal, **grey** = the other 35, pure noise.
+Simulated data: 60 samples, 40 features. **Orange**: the 5 features with a real
+effect. **Grey**: the other 35, pure noise.
 :::
 
 ::: notes
-The toy setup is on the slide now, so no need to recite it: 60 samples, 40
-features, 5 real.
+The set-up is in the caption: 60 samples, 40 features, 5 with a real effect.
 
-Left: each line is one feature's weight as lambda grows. At the left edge
-everything is non-zero - the model has happily used all 40, including the 35
-that are pure noise. Move right and the noise features collapse to zero first
-and stay there; the 5 real ones survive longest.
+Left: each line is the weight of one feature as lambda increases. At the left
+edge all 40 weights are non-zero, including the 35 noise features. Moving right,
+the noise weights go to zero first and stay there; the 5 real ones last longest.
 
-Right: the count of surviving weights. This is feature selection falling out of
-the fitting procedure rather than being done by hand beforehand.
+Right: the number of non-zero weights. Feature selection happens as part of the
+fit; nobody had to filter features beforehand.
 
-Ask: which lambda would you pick? Let them answer, then the next slide.
+Ask: which lambda would you pick? Take a few answers, then go to the next slide.
 :::
 
 ## Choosing the penalty
@@ -190,24 +234,33 @@ Ask: which lambda would you pick? Let them answer, then the next slide.
 fig_choosing_lambda()
 ```
 
-- Fit on part of the data, score on what you held back, repeat over a grid
-- Two knobs &rarr; search the grid; **circle = best combination**
-- In **DIABLO** this is `keepX` &mdash; features kept per omic. Back to it later.
+- Fit on part of the data, measure the error on the rest, repeat for each value
+- With two parameters, search a grid; the circle marks the best combination
+- Most methods help with this: some search by cross-validation like this, others
+  learn the amount of sparsity during the fit. A few settings stay your choice.
 
 ::: notes
-Left: hold out part of the data, fit on the rest, measure error on what was held
-out, repeat across a grid of lambda. Too little penalty overfits, too much
-underfits, and the minimum is the compromise. Note the curve is flat near the
-bottom - the choice is not knife-edge.
+Left: hold out part of the data, fit on the rest, measure the error on the
+held-out part, and repeat for every lambda. Too little penalty overfits, too
+much underfits, and the minimum lies in between. The curve is flat near the
+bottom, so the exact choice matters less than it might seem.
 
-Right: with two parameters you search a grid. Name keepX out loud here - the
-slide does - so that when DIABLO turns up it is already a familiar word rather
-than a new one. It is also why the tutorial's keepX numbers look arbitrary:
-somebody searched.
+Right: with two parameters you search a grid, here the number of features kept
+from each of two omics.
 
-In lab 03b they choose a parameter themselves rather than accepting one.
+Last bullet, for the two methods to come (no need to name them yet):
+- DIABLO (mixOmics) is tuned by exactly this kind of search: tune.block.splsda
+  cross-validates a grid of keepX values (features kept per omic), and perf()
+  helps choose the number of components. The keepX numbers in the labs come
+  from that search, not from picking by eye. You still choose the grid.
+- MOFA has no cross-validation step. Its priors learn how sparse the weights
+  should be while fitting, so there is no lambda to search. The number of
+  factors is your choice (15 in lab 01).
 
-END OF THE FITTING STORY. The next two slides change subject.
+In lab 03b the students choose a parameter themselves.
+
+This ends the part about fitting. The next two slides are about a different
+question.
 :::
 
 ## To supervise or not to supervise
@@ -217,47 +270,64 @@ END OF THE FITTING STORY. The next two slides change subject.
 ::: {.column width="50%"}
 ### Unsupervised
 
-- We hand over **only the data**
-- *"What structure is in here?"*
-- Groups &rarr; **clustering**: hierarchical, k-means
-- Axes &rarr; **PCA**
+- We provide only the data
+- Question: what structure is in it?
+- Groups: **clustering** (hierarchical, k-means)
+- Directions: **PCA**
 :::
 
 ::: {.column width="50%"}
 ### Supervised
 
-- We also hand over **the answer** &mdash; labels, a response
-- *"What separates the groups I named?"*
-- Groups &rarr; **classification**: k-NN, LDA, random forest
-- Axes &rarr; **PLS-DA**
+- We also provide labels or a response
+- Question: what separates the groups we defined?
+- Groups: **classification** (k-NN, LDA, random forest)
+- Directions: **PLS-DA**
 :::
 
 ::::
 
 ::: {.fragment}
-- **PCA** &rarr; directions of maximum variance in $X$
-- **PLS-DA** &rarr; directions of maximum covariance with the labels $y$
-- Same weighted-combination machinery, different target
+:::: {.columns}
+
+::: {.column width="58%"}
+```{r}
+#| label: pca-vs-plsda-toy
+#| fig-width: 6.4
+#| fig-height: 2.5
+fig_pca_vs_plsda_toy()
+```
+:::
+
+::: {.column width="42%"}
+- PCA: direction of largest variance in $X$
+- PLS-DA: direction of largest covariance with the labels
+- Both are weighted sums of features
+:::
+
+::::
 :::
 
 ::: notes
-The rows are tasks, not algorithms: discover groups vs. predict groups you
-already named, and find axes without labels vs. with them.
+Read the rows as tasks: finding groups vs. predicting groups you already have,
+and finding directions without labels vs. with them.
 
-Both clustering examples are on the unsupervised side on purpose. Earlier
-versions of this slide put k-means opposite hierarchical as the "supervised"
-clustering example, which is wrong: k-means never sees a label, and handing it k
-is not supervision. Clustering means DISCOVERING groups; once you have labels the
-task is classification. If someone asks about "supervised clustering", the real
-answers are constrained or semi-supervised clustering (must-link / cannot-link
-constraints, or a few labelled points) - worth naming, not worth a detour here.
+Both clustering methods are on the unsupervised side. k-means never sees a
+label; choosing k is not supervision. Once you have labels, the task is
+classification. If someone asks about "supervised clustering": the methods that
+exist are constrained or semi-supervised clustering (must-link / cannot-link
+constraints, or a few labelled points). Mention them, but do not go into it.
 
-Random forest is a useful one to name: lab 01 fits exactly that on the MOFA
-factors to impute IGHV status.
+Random forest is worth naming because lab 01 uses one on the MOFA factors to
+impute IGHV status.
 
-The fragment is the bridge back to the fitting slides: both PCA and PLS-DA build
-weighted linear combinations of features. What changes is what they optimise
-towards.
+Fragment: a toy data set with two groups. Most of the variance runs left to
+right, so PC1 goes that way and does not separate the groups at all. PLS-DA
+uses the labels and finds the vertical direction that does. Both arrows are
+computed from the data, not drawn by hand.
+
+This links back to the fitting slides: both methods build weighted sums of
+features. They differ in what the weights are chosen to optimise.
 :::
 
 ## The same data, both ways
@@ -284,24 +354,25 @@ towards.
 
 ::::
 
-PLS-DA separates the groups beautifully &mdash; and explains **less** variance.
+PLS-DA separates the groups much better, but explains **less** of the variance.
 
 ::: notes
-The most important slide in the deck. Let it breathe.
+The most important slide in the lecture. Give it time.
 
-"Why would I ever not use the supervised one, it looks so much better?" Because
-it looks better BY CONSTRUCTION - you told it the answer. The variance-explained
-numbers are lower precisely because it is optimising for separation instead.
+The question to expect: "Why not always use the supervised method, it looks so
+much better?" It looks better because it was given the answer and optimised for
+separating the groups. That is also why it explains less variance.
 
-And you can only use it when you already know the groups. In discovery mode you
-do not - which is the entire case for the unsupervised method we meet next.
+And it can only be used when the groups are already known. In discovery work
+they are not, and that is where the unsupervised method on the next slides
+comes in.
 
 PAUSE FOR QUESTIONS (~min 45).
 :::
 
 ## Multi-omics N-integration {.section-divider .center}
 
-## Which kind of integration?
+## Which method for which question?
 
 :::: {.columns}
 
@@ -314,26 +385,24 @@ Illustration from mixomics.org
 :::
 
 ::: {.column width="38%"}
-- **N-integration** &mdash; several omics, **the same samples**
-- That is us, and the rest of the lecture
-- *P-integration* &mdash; the same omic across several studies
-- First split in every tree: **classification or not**
-- &hellip; i.e. supervised or unsupervised, again
+- The panels from the start, now with the methods for each
+- Each tree first asks: classification or not?
+- That is the supervised / unsupervised split again
+- We take one method from each branch of the **N-integration** tree
 :::
 
 ::::
 
 ::: notes
-This slide sits here, not earlier, because the figure names PLS-DA, block
-PLS-DA, PCA and rCCA - and now those words mean something.
+The opening slide showed only the top of this figure. The trees use the names
+PLS-DA, block PLS-DA, PCA and rCCA, which the audience knows by now.
 
-Multiple studies = P. Multiple omics = N. Both = MINT.
-
-The two methods we cover are one from each branch of the N column: block PLS-DA
-is DIABLO, and MOFA is the unsupervised side.
+The two methods we cover come from the two branches of the N-integration tree:
+block PLS-DA is DIABLO (classification: yes), and MOFA belongs on the
+unsupervised side, next to PCA.
 :::
 
-## MOFA &mdash; the factorisation
+## MOFA: the factorisation
 
 :::: {.columns}
 
@@ -344,9 +413,9 @@ is DIABLO, and MOFA is the unsupervised side.
 ::: {.column width="37%"}
 $$Y^{(m)} \approx W^{(m)} \times Z$$
 
-- Same shape as $y \approx Xb$ &mdash; but now **neither** side is known
-- One $W$ per omic, **one shared $Z$**
-- That sharing *is* the integration
+- Same form as $y \approx Xb$, but here neither $W$ nor $Z$ is known
+- One $W$ per omic, one $Z$ shared by all
+- The shared $Z$ is what integrates the omics
 :::
 
 ::::
@@ -357,38 +426,41 @@ Argelaguet *et al.*, "Multi-Omics Factor Analysis &mdash; a framework for
 :::
 
 ::: notes
-Essentially PCA for multi-omics data. The CLL data in lab 01 is from this paper.
+MOFA is roughly PCA for multi-omics data. The CLL data in lab 01 come from this
+paper.
 
-Walk it left to right: one Y per assay, all sharing the sample axis. Each Y is
-approximated by an omic-specific weight matrix W times ONE shared factor matrix Z.
+Go from left to right: one Y per assay, all with the same samples. Each Y is
+approximated by its own weight matrix W times one factor matrix Z that is shared
+by all assays.
 
-Make the comparison to the linear-model slide explicit. There we had y and X
-given and solved for b. Here only Y is given: the model infers the weights AND
-the factors. That is why it is unsupervised - nobody supplied a target.
+Compare it with the linear model slide. There, y and X were given and we solved
+for b. Here only Y is given, and the model estimates both the weights and the
+factors. Nobody supplies a target, which is why it is unsupervised.
 
-Vocabulary: MOFA says "factor", DIABLO will say "component". Same idea, a
-direction in sample space built from weighted features.
+Vocabulary: MOFA calls them "factors", DIABLO calls them "components". Both are
+directions in sample space built from weighted features.
 
-Hatched columns are missing samples.
+The hatched columns are missing samples.
 :::
 
-## MOFA &mdash; what the model does
+## MOFA: what the model does
 
 :::: {.columns}
 
 ::: {.column width="52%"}
-**Sparsity, from the same penalty idea as before**
+**Sparsity, using the same penalty idea as LASSO**
 
-- *per omic and factor* &mdash; which omics a factor is active in; prunes
-  factors that explain too little
-- *per feature* &mdash; which few features a factor uses
+- On by default, per omic and factor: in which omics a factor is active
+- Only if you switch them on:
+  - per feature: which few features a factor uses (`spikeslab_weights`)
+  - dropping factors that explain too little (`drop_factor_threshold`)
 
-**One noise model per data type**
+**A noise model for each data type**
 
-- Gaussian &rarr; continuous
-- **Bernoulli &rarr; binary**, e.g. mutations
-- Poisson &rarr; counts
-- &rarr; mutations and expression in **one** model
+- Gaussian for continuous data
+- Bernoulli for binary data, e.g. mutations
+- Poisson for counts
+- So mutations and expression can go into one model
 :::
 
 ::: {.column width="48%"}
@@ -399,99 +471,120 @@ Hatched columns are missing samples.
 fig_local_optima()
 ```
 
-- **No guarantee of the global optimum**
-- Set a seed; run it more than once and keep the best fit
+- The fit can end in a local optimum
+- Set a seed, run it several times and keep the best fit
 :::
 
 ::::
 
 ::: notes
-Left, top: this is the LASSO idea again, applied in two directions at once. They
-have seen weights snap to zero, so "sparse" is not a new word here.
+Left, top: the LASSO idea again. The audience has already seen weights go to
+zero, so "sparse" is not new. The point to make is which parts are automatic.
+Checked in MOFA2 1.20.2: by default only the ARD prior on the weights is on
+(ard_weights = TRUE), which decides per omic and factor whether a factor is
+active. Per-feature sparsity (`model_opts$spikeslab_weights <- TRUE`) and
+dropping weak factors (`train_opts$drop_factor_threshold`, e.g. 0.01 = drop
+factors that explain less than 1% of variance) are both off unless you set
+them. MOFA2's own help page still says spikeslab_weights defaults to TRUE; the
+code says FALSE. Lab 01 switches on spikeslab_weights but does not drop
+factors, so all 15 factors are kept.
 
-Left, bottom: in lab 01 you set
-model_opts$likelihoods[["Mutations"]] <- "bernoulli" by hand. This is why.
-Getting it wrong is a quiet source of bad models.
+Left, bottom: in lab 01 they set
+`model_opts$likelihoods[["Mutations"]] <- "bernoulli"` by hand; this is the
+reason. A wrong likelihood does not cause an error, it just gives a worse model.
 
-Right: this is the honest reason the labs set a seed. Without one you land in a
-different local optimum each run and students compare incomparable models.
-MOFA reports an ELBO - a lower bound on the log likelihood - and higher is
-better, so "run it a few times and keep the best ELBO" is the practical advice.
-Do not go further into the maths than that.
+Right: this is why the labs set a seed. Without one, each run can end in a
+different local optimum, and students end up comparing different models. MOFA
+reports the ELBO, a lower bound on the log likelihood, where higher is better.
+The practical advice is to run it a few times and keep the run with the best
+ELBO. No need to go further into the maths.
 
-The two previous MOFA slides merged into this one; if time is short, the noise
-model table is the part to skip.
+If time is short, skip the noise-model list.
 
 PAUSE FOR QUESTIONS (~min 72).
 :::
 
-## DIABLO &mdash; the supervised counterpart
+## DIABLO: the supervised counterpart
 
 :::: {.columns}
 
 ::: {.column width="55%"}
 ![](figures/diablo_schematic.jpg){width="100%"}
 
-**PLS-DA for several blocks at once.**
+**PLS-DA for several omics at once**
 
-- MOFA generalises PCA &rarr; **unsupervised**
-- DIABLO generalises PLS-DA &rarr; **supervised**
+- MOFA extends PCA: **unsupervised**
+- DIABLO extends PLS-DA: **supervised**
 :::
 
 ::: {.column width="45%"}
-- Now there *is* a $Y$: treatment group, sex, disease status, subtype
-- Maximise the **sum of covariances** between every pair of blocks
-- Subject to a **budget** on how many features each block may use
+- Now there is an outcome $Y$: treatment group, sex, disease status, subtype
+- DIABLO maximises the sum of covariances between pairs of omics
+- with a limit on how many features each omic may use
 
 ::: {.fragment}
-- That budget is the `keepX` from the grid-search slide
-- In the lab it arrives pre-tuned &mdash; ask yourself who tuned it
+- That limit is called `keepX`, and it is chosen by a cross-validated grid
+  search like the one on the "Choosing the penalty" slide
+- In the lab it is already tuned for you; the code that tuned it is in `setup/`
 :::
 :::
 
 ::::
 
 ::: notes
-The symmetry with MOFA is the thing to land: same data layout, opposite
-philosophy - and in lab 03a students run both on the same TCGA data and compare.
+The point to get across is the symmetry with MOFA: the same data layout, but the
+opposite approach. In lab 03a students run both on the same TCGA data and
+compare them.
 
-"Component" here is MOFA's "factor". Say that once.
+DIABLO's "component" is MOFA's "factor". Say this once.
 
-The fragment closes the loop with the grid-search slide, where keepX was already
-named. The tutorial's values were found by searching, not derived.
+The fragment links back to the grid-search slide: keepX is the number of
+features kept per omic, the axes of that grid. The lab values were found by
+cross-validated search (setup/tune_diablo_cll.R and setup/tune_diablo_tcga.R),
+not derived.
 :::
 
-## DIABLO &mdash; the design matrix
+## DIABLO: the design matrix
 
 :::: {.columns}
 
-::: {.column width="52%"}
-- A $Q \times Q$ matrix for $Q$ omics, values in $[0, 1]$
-- Default `"full"` &mdash; every entry 1
-- Encodes **prior knowledge** about how far the omics should agree
-- near **0** &rarr; concentrate on separating the classes
-- near **1** &rarr; concentrate on structure the omics share
+::: {.column width="55%"}
+- A $Q \times Q$ matrix for $Q$ omics, values between 0 and 1
+- Says how strongly the components of each pair of omics should agree
+- Close to 1: favour structure shared between the omics
+- Close to 0: favour separating the classes
+
+```{r}
+#| label: design-matrix
+#| fig-width: 5.6
+#| fig-height: 2.7
+fig_design_matrix()
+```
 :::
 
-::: {.column width="48%"}
+::: {.column width="45%"}
 **Prediction**
 
-- Predict within each omic separately
-- Combine by **majority vote**
-- Optionally weighted by how well each component tracks the outcome
+- Predict the class from each omic separately
+- Combine the predictions by majority vote
+- Optionally weighted by how well each omic's components predict the outcome
 :::
 
 ::::
 
 ::: {.fragment}
-- The most DIABLO-specific choice on offer
-- Also the one most often left at its default &mdash; without anyone noticing it
-  *was* a choice
+The design is the choice most specific to DIABLO, and also the one most often
+left at the default without anyone deciding on it.
 :::
 
 ::: notes
-The lab uses the default. Ask the room what they would set it to for the TCGA
-data and why - there is no single right answer, which makes it a good question.
+The default in mixOmics is "full": every pair of omics gets 1 (the diagonal is
+always 0). The mixOmics DIABLO tutorials often use 0.1 when classification is
+the main aim, giving up some agreement between the omics for better separation.
+
+The labs use the default. Ask the room what they would choose for the TCGA data
+and why. There is no single right answer, which makes it a good discussion
+question.
 :::
 
 ## What we covered
@@ -499,33 +592,35 @@ data and why - there is no single right answer, which makes it a good question.
 :::: {.columns}
 
 ::: {.column width="52%"}
-- An omic is a **matrix**; many omics share a sample axis
-- Fitting means choosing **weights**; $y \approx X b$
-- **Regularisation** trades fit for simplicity and hands you sparsity
-- **Unsupervised** finds structure; **supervised** separates groups you named
-- **MOFA** = PCA for multi-omics; **DIABLO** = PLS-DA for multi-omics
+- An omic is a **matrix**; several omics share the sample axis
+- Fitting means choosing **weights**: $y \approx X b$
+- **Regularisation** gives up some fit for simpler models, and sets weights to zero
+- **Unsupervised** methods find structure; **supervised** methods separate known groups
+- **MOFA** is PCA for multi-omics; **DIABLO** is PLS-DA for multi-omics
 :::
 
 ::: {.column width="48%"}
-**Plenty more out there**
+**Other methods**
 
-- iCluster, group factor analysis, MINT, similarity network fusion, &hellip;
-- Our two show the supervised/unsupervised split, not a survey
+- iCluster, group factor analysis, MINT, similarity network fusion, ...
+- We picked these two to show the supervised/unsupervised split; this was not a
+  survey
 
-**The honest caveat**
+**A limitation**
 
 - Every method here is **linear**
-- A real limitation &mdash; and why the output is interpretable at all
+- That limits what they can capture, but it is also what makes the weights
+  interpretable
 :::
 
 ::::
 
 ::: notes
-Check these against the objectives slide out loud. If something did not land,
-better to find out now than after the lab.
+Go back to the learning objectives and check them off out loud. If something
+did not come across, it is better to find out now than during the lab.
 
-The linearity caveat is worth 20 seconds - it is the most common question from
-anyone with an ML background.
+Spend 20 seconds on linearity. It is the most common question from people with
+a machine-learning background.
 :::
 
 ## The lab
@@ -535,9 +630,9 @@ anyone with an ML background.
 ::: {.column width="55%"}
 | | |
 |---|---|
-| **01** | MOFA2 on the CLL cohort &mdash; 4 omics, N=200 |
+| **01** | MOFA2 on the CLL cohort: 4 omics, N=200 |
 | **02** | The same cohort with mixOmics DIABLO |
-| **03a** | MOFA vs DIABLO on TCGA-BRCA &mdash; run and interpret |
+| **03a** | MOFA vs DIABLO on TCGA-BRCA: run and interpret |
 | **03b** | **Write your own code** |
 :::
 
@@ -548,20 +643,20 @@ Before you start:
 pixi run check
 ```
 
-- Must print `Environment looks good.`
+- It should print `Environment looks good.`
 
-**03b** is where you stop following along:
+In **03b** you write the analysis yourselves:
 
-- characterise a factor against a covariate *your group* picks
-- then: drop an omic and ask whether the integration was worth it
+- describe a factor using a covariate that your group chooses
+- then leave out one omic and check whether the integration added anything
 :::
 
 ::::
 
 ::: notes
-Say explicitly that 03b has no single right answer and different groups will get
-different results - that is the point, and we compare at the end.
+Say clearly that 03b has no single right answer and that groups will get
+different results. That is intended, and we compare them at the end.
 
 Warn them about the harmless mofapy2 version warning during run_mofa, so nobody
-loses ten minutes to it.
+spends ten minutes on it.
 :::

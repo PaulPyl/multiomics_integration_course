@@ -107,6 +107,71 @@ fig_linear_model <- function() {
 }
 
 # --------------------------------------------------------------------------
+# 1b. The y ~ X b picture again, cell by cell, with and without the penalty.
+#
+# Same proportions as the right panel of fig_linear_model() (n : p = 2 : 3, so
+# b is taller than X), but now split into one cell per sample / feature so that
+# "one weight per feature" is visible. With the penalty, most cells of b are
+# exactly zero and the matching columns of X are greyed out: those features no
+# longer take part in the prediction.
+W_LS    <- c(1.6, -1.1, 0.7, -0.5, 0.9, 0.35, -0.8, 0.45, -0.25)
+W_LASSO <- c(1.2,  0,   0,    0,   0.6, 0,    -0.5, 0,     0)
+
+fig_blocks_cells <- function(w, title) {
+  n_s <- 6; p_f <- length(w); u <- 1 / 3     # cell size; n = 2, p = 3 as before
+  n <- n_s * u; p <- p_f * u; vw <- 0.5
+  x_y <- 0; x_X <- x_y + vw + 0.60; x_b <- x_X + p + 0.58
+  midy <- n / 2; b_lo <- midy - p / 2
+  used <- w != 0
+  shade <- function(a) vapply(a, function(ai) grDevices::adjustcolor(ACC, alpha.f = ai), "")
+
+  cols <- tibble(j = seq_len(p_f), x0 = x_X + (j - 1) * u, used = used)
+  bcell <- tibble(j = seq_len(p_f), y1 = b_lo + p - (j - 1) * u, w = w) |>
+    mutate(fill = ifelse(w == 0, "#ffffff", shade(0.25 + 0.6 * abs(w) / max(abs(W_LS)))))
+
+  ggplot() +
+    # y: one cell per sample
+    annotate("rect", xmin = x_y, xmax = x_y + vw, ymin = (0:(n_s - 1)) * u,
+             ymax = (1:n_s) * u, fill = "#dfeae8", colour = "white", linewidth = 0.6) +
+    annotate("rect", xmin = x_y, xmax = x_y + vw, ymin = 0, ymax = n,
+             fill = NA, colour = DARK, linewidth = 0.5) +
+    annotate("text", x = x_y + vw / 2, y = midy, label = "y", size = 6.5,
+             colour = DARK, fontface = "bold") +
+    annotate("text", x = x_y + vw + 0.30, y = midy, label = "phantom(0) %~~% phantom(0)",
+             parse = TRUE, size = 7, colour = DARK) +
+    # X: one column per feature, unused features greyed out
+    geom_rect(data = cols, aes(xmin = x0, xmax = x0 + u, ymin = 0, ymax = n),
+              fill = ifelse(cols$used, "#cfe3e0", "#f4f6f6"),
+              colour = "white", linewidth = 0.6) +
+    annotate("segment", x = x_X, xend = x_X + p, y = (1:(n_s - 1)) * u,
+             yend = (1:(n_s - 1)) * u, colour = "white", linewidth = 0.6) +
+    annotate("rect", xmin = x_X, xmax = x_X + p, ymin = 0, ymax = n,
+             fill = NA, colour = DARK, linewidth = 0.5) +
+    annotate("text", x = x_X + p / 2, y = midy, label = "X", size = 6.5,
+             colour = DARK, fontface = "bold") +
+    annotate("text", x = x_X + p + 0.29, y = midy, label = "phantom(0) %*% phantom(0)",
+             parse = TRUE, size = 6, colour = DARK) +
+    # b: one cell per feature, zeros printed as 0
+    geom_rect(data = bcell, aes(xmin = x_b, xmax = x_b + vw, ymin = y1 - u, ymax = y1),
+              fill = bcell$fill, colour = "#c9d3d1", linewidth = 0.4) +
+    geom_text(data = filter(bcell, w == 0), aes(x = x_b + vw / 2, y = y1 - u / 2),
+              label = "0", size = 3.6, colour = MUTE) +
+    annotate("rect", xmin = x_b, xmax = x_b + vw, ymin = b_lo, ymax = b_lo + p,
+             fill = NA, colour = DARK, linewidth = 0.5) +
+    annotate("text", x = x_b + vw + 0.12, y = midy, label = "b", size = 6.5,
+             colour = DARK, fontface = "bold", hjust = 0) +
+    coord_fixed(ratio = 1, xlim = c(-0.2, x_b + vw + 0.45),
+                ylim = c(b_lo - 0.10, b_lo + p + 0.40), expand = FALSE) +
+    labs(title = title) +
+    theme_void(base_size = 15) +
+    theme(plot.title = element_text(face = "bold", colour = DARK, hjust = 0),
+          plot.background = element_rect(fill = "transparent", colour = NA))
+}
+
+fig_blocks_ls    <- function() fig_blocks_cells(W_LS,    "Least squares")
+fig_blocks_lasso <- function() fig_blocks_cells(W_LASSO, "LASSO")
+
+# --------------------------------------------------------------------------
 # 2. LASSO: grow the penalty and weights snap to exactly zero.
 fig_lasso_paths <- function() {
   s <- sim_problem()
@@ -202,4 +267,78 @@ fig_local_optima <- function() {
     labs(title = "Four starts, four answers",
          x = "parameters", y = "objective (lower is better)") +
     theme_kimn()
+}
+
+# --------------------------------------------------------------------------
+# 5. PCA vs PLS-DA on a toy 2-D data set: the direction of largest variance is
+# not the direction that separates the groups. Both directions are computed,
+# not drawn by hand: PC1 from prcomp(), the PLS-DA direction as the first left
+# singular vector of t(X) %*% Y (centred X, centred dummy-coded labels).
+fig_pca_vs_plsda_toy <- function() {
+  set.seed(3)
+  m <- 70
+  d <- tibble(
+    group = rep(c("A", "B"), each = m),
+    x1 = rnorm(2 * m, 0, 2.2),
+    x2 = rnorm(2 * m, 0, 0.45) + ifelse(group == "A", -0.75, 0.75)
+  )
+  X <- scale(as.matrix(d[, c("x1", "x2")]), scale = FALSE)
+  Y <- scale(model.matrix(~ 0 + group, d), scale = FALSE)
+  pc1  <- prcomp(X)$rotation[, 1]
+  pls1 <- svd(crossprod(X, Y))$u[, 1]
+
+  ctr <- colMeans(d[, c("x1", "x2")])
+  # Label sits just beyond the arrow tip: to the right of a horizontal-ish
+  # arrow, above a vertical-ish one, so it never lands on the points.
+  arr <- function(v, len, lab, col) {
+    v <- v * sign(v[which.max(abs(v))])
+    tip <- ctr + len * v
+    horiz <- abs(v[1]) > abs(v[2])
+    list(
+      annotate("segment", x = ctr[1] - len * v[1], y = ctr[2] - len * v[2],
+               xend = tip[1], yend = tip[2],
+               colour = col, linewidth = 1.4,
+               arrow = arrow(length = unit(0.22, "cm"), type = "closed", ends = "both")),
+      annotate("text", x = tip[1] + if (horiz) 0.3 else 0,
+               y = tip[2] + if (horiz) 0 else 0.25,
+               label = lab, colour = col, fontface = "bold", size = 4.6,
+               hjust = if (horiz) 0 else 0.5, vjust = if (horiz) 0.5 else 0)
+    )
+  }
+
+  ggplot(d, aes(x1, x2)) +
+    geom_point(aes(colour = group), size = 2.1, alpha = 0.8) +
+    scale_colour_manual(values = c(A = TEAL, B = ACC)) +
+    arr(pc1, 5.6, "PCA", DARK) +
+    arr(pls1, 2.0, "PLS-DA", "#7a4fa0") +
+    coord_fixed(xlim = c(-6.2, 8.2), ylim = c(-2.4, 2.9)) +
+    labs(x = "feature 1", y = "feature 2") +
+    theme_kimn(base = 15)
+}
+
+# --------------------------------------------------------------------------
+# 6. The DIABLO design matrix: mixOmics' default (off-diagonal 1, i.e. "full")
+# next to the 0.1 often used when classification matters most.
+fig_design_matrix <- function() {
+  blocks <- c("mRNA", "miRNA", "protein")
+  mk <- function(v, lab) expand_grid(row = blocks, col = blocks) |>
+    mutate(value = ifelse(row == col, 0, v), which = lab,
+           row = factor(row, rev(blocks)), col = factor(col, blocks))
+  d <- bind_rows(mk(1, "design = 1 (default, \"full\")"),
+                 mk(0.1, "design = 0.1")) |>
+    mutate(which = factor(which, unique(which)))
+
+  ggplot(d, aes(col, row, fill = value)) +
+    geom_tile(colour = "white", linewidth = 1.2) +
+    geom_text(aes(label = ifelse(row == col, "", as.character(value)),
+                  colour = value > 0.5), size = 5.2, fontface = "bold") +
+    scale_fill_gradient(low = "#f2f6f5", high = TEAL, limits = c(0, 1)) +
+    scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = DARK)) +
+    facet_wrap(~ which) +
+    coord_equal() +
+    labs(x = NULL, y = NULL) +
+    theme_kimn(base = 15) +
+    theme(panel.grid.major = element_blank(),
+          strip.text = element_text(face = "bold", colour = DARK, size = rel(0.85)),
+          axis.text.x = element_text(angle = 30, hjust = 1))
 }

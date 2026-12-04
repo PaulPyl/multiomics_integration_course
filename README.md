@@ -29,6 +29,21 @@ Students: start with [`STUDENT_GUIDE.md`](STUDENT_GUIDE.md).
 (For whoever runs the server, and for how both environments are set up and why,
 see [`setup/ENVIRONMENT.md`](setup/ENVIRONMENT.md).)
 
+### With Docker (Windows, macOS, Linux)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows: with WSL2).
+The image is about 8 GB, so build or pull it on a good connection beforehand.
+
+```bash
+docker build -t kimn20 .
+docker run --rm -p 127.0.0.1:8787:8787 -e DISABLE_AUTH=true kimn20
+```
+
+Then open <http://localhost:8787>. The labs are in `~/multiomics_integration_course`;
+open the `.Rproj` file there. Files are lost when the container stops unless you
+mount a folder, e.g. add `-v "$PWD/work:/home/rstudio/work"` and copy your files there.
+To check the environment: `source("setup/check_server.R")`.
+
 ### On your own machine
 
 Install [pixi](https://pixi.sh), then:

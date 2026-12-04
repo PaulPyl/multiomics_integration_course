@@ -1,0 +1,10 @@
+.git
+.pixi
+.Rlibrary
+.Rproj.user
+instructor
+labs/*.html
+labs/*_files
+labs/*_cache
+lecture/*.html
+*.hdf5

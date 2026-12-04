@@ -42,9 +42,10 @@ plenty for the lab.
 Good to know:
 - **Save your results out.** In the Files pane, tick the rendered `.html`, then
   **More → Export**. The Codespace is deleted after 30 days of not being used.
-- **Stop it when you finish** (the Codespaces menu on github.com → Stop codespace)
-  so you don't use up your allowance. It also stops by itself after 30 minutes
-  of inactivity.
+- **Delete it when you finish** (github.com/codespaces → `…` → Delete), after
+  exporting what you need. A stopped Codespace still takes up storage, which
+  counts against your free allowance (15 GB-months). It stops by itself after 30
+  minutes of inactivity, so you are not charged for compute while you are away.
 - **Docker instead:** if you prefer to run it on your own computer, see the
   Docker section in the `README.md`.
 

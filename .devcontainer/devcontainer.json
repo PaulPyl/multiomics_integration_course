@@ -1,5 +1,5 @@
 {
-  "name": "KIMN20 multi-omics lab",
+  "name": "KIMN20 2026 multi-omics lab",
   "build": { "dockerfile": "../Dockerfile", "context": ".." },
   "overrideCommand": false,
   "containerEnv": { "DISABLE_AUTH": "true" },

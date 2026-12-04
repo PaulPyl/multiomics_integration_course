@@ -324,8 +324,10 @@ fig_design_matrix <- function() {
   mk <- function(v, lab) expand_grid(row = blocks, col = blocks) |>
     mutate(value = ifelse(row == col, 0, v), which = lab,
            row = factor(row, rev(blocks)), col = factor(col, blocks))
-  d <- bind_rows(mk(1, "design = 1 (default, \"full\")"),
-                 mk(0.1, "design = 0.1")) |>
+  # Two-line strip titles: on one line the first one is wider than its panel
+  # and gets clipped at the slide's figure size (5.6 x 2.7 in).
+  d <- bind_rows(mk(1, "design = 1\n(default, \"full\")"),
+                 mk(0.1, "design = 0.1\n(classification focus)")) |>
     mutate(which = factor(which, unique(which)))
 
   ggplot(d, aes(col, row, fill = value)) +
@@ -340,5 +342,6 @@ fig_design_matrix <- function() {
     theme_kimn(base = 15) +
     theme(panel.grid.major = element_blank(),
           strip.text = element_text(face = "bold", colour = DARK, size = rel(0.85)),
+          strip.clip = "off",
           axis.text.x = element_text(angle = 30, hjust = 1))
 }

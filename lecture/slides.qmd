@@ -42,6 +42,14 @@ source("_figures.R")
 :::
 
 ::: notes
+**At a glance**
+
+- 30 s here · 90 min total
+- pauses: ~15 · ~45 · ~72 min
+- back to this list at the end
+
+**Details**
+
 90 minutes. Three question pauses, marked in the notes: after the framing
 (~min 15), after the concepts block (~min 45), after MOFA (~min 72).
 
@@ -75,6 +83,17 @@ Illustration from mixomics.org
 ::::
 
 ::: notes
+**At a glance**
+
+- omic = matrix, features × samples
+- shared samples; missing values OK (hatched)
+- N = same samples (us) · P = same omic, several studies · both = MINT
+- ask: which assays do you work with?
+- click: p ≫ n → 5000 genes, 200 patients
+- PAUSE ~min 15
+
+**Details**
+
 Everything after this slide is about matrices that share their samples, so make
 sure this one is clear.
 
@@ -115,6 +134,16 @@ fig_linear_model()
 - A **weight** says how much one feature contributes to the prediction
 
 ::: notes
+**At a glance**
+
+- slow down: foundation slide
+- orange = residuals · least squares = smallest sum of squares
+- trace shapes: y n×1 · X n×p · b p×1
+- b taller than X → more weights than samples → next slide
+- key word: "weight"
+
+**Details**
+
 Take your time here; some of the room will have seen this before and some will
 not.
 
@@ -175,6 +204,16 @@ drop out of the model.
 :::
 
 ::: notes
+**At a glance**
+
+- same y, X, b, cell by cell
+- least squares: every feature gets a weight, noise too
+- click: most weights 0 → X columns greyed out
+- fit = minimise fit term + λ × penalty · λ = 0 → least squares
+- stress "exactly zero" = sparse
+
+**Details**
+
 Same y, same X, same b as on the previous slide, drawn cell by cell now: one
 cell of b per feature, darker orange for a larger weight.
 
@@ -213,6 +252,16 @@ effect. **Grey**: the other 35, pure noise.
 :::
 
 ::: notes
+**At a glance**
+
+- 60 samples · 40 features · 5 real
+- λ ↑ → noise weights hit zero first
+- right: count of surviving weights
+- selection happens inside the fit
+- ask: which λ would you pick?
+
+**Details**
+
 The set-up is in the caption: 60 samples, 40 features, 5 with a real effect.
 
 Left: each line is the weight of one feature as lambda increases. At the left
@@ -240,6 +289,17 @@ fig_choosing_lambda()
   learn the amount of sparsity during the fit. A few settings stay your choice.
 
 ::: notes
+**At a glance**
+
+- cross-validation: too little penalty overfits ↔ too much underfits
+- flat minimum → exact choice not critical
+- grid axes = features kept per omic
+- don't name methods yet: DIABLO = CV search · MOFA = priors, no CV, number of factors is yours
+- lab 03b: they choose a parameter
+- end of the fitting part
+
+**Details**
+
 Left: hold out part of the data, fit on the rest, measure the error on the
 held-out part, and repeat for every lambda. Too little penalty overfits, too
 much underfits, and the minimum lies in between. The curve is flat near the
@@ -309,6 +369,16 @@ fig_pca_vs_plsda_toy()
 :::
 
 ::: notes
+**At a glance**
+
+- rows = tasks: find groups vs. predict known groups
+- k-means is unsupervised (choosing k ≠ labels)
+- "supervised clustering"? → constrained / semi-supervised, don't go into it
+- random forest → lab 01, imputes IGHV
+- click, toy data: PC1 follows the spread · PLS-DA follows the labels
+
+**Details**
+
 Read the rows as tasks: finding groups vs. predicting groups you already have,
 and finding directions without labels vs. with them.
 
@@ -357,6 +427,16 @@ features. They differ in what the weights are chosen to optimise.
 PLS-DA separates the groups much better, but explains **less** of the variance.
 
 ::: notes
+**At a glance**
+
+- most important slide · slow down
+- looks better because it was given the answer
+- → explains less variance
+- needs known groups · discovery → unsupervised
+- PAUSE ~min 45
+
+**Details**
+
 The most important slide in the lecture. Give it time.
 
 The question to expect: "Why not always use the supervised method, it looks so
@@ -394,6 +474,15 @@ Illustration from mixomics.org
 ::::
 
 ::: notes
+**At a glance**
+
+- top half seen at the start · now with the trees
+- first split = classification? = supervised?
+- DIABLO = block PLS-DA (yes branch)
+- MOFA = unsupervised side, next to PCA
+
+**Details**
+
 The opening slide showed only the top of this figure. The trees use the names
 PLS-DA, block PLS-DA, PCA and rCCA, which the audience knows by now.
 
@@ -426,6 +515,16 @@ Argelaguet *et al.*, "Multi-Omics Factor Analysis &mdash; a framework for
 :::
 
 ::: notes
+**At a glance**
+
+- ≈ PCA for multi-omics · CLL data (lab 01) from this paper
+- one W per omic · one shared Z = the integration
+- vs. linear model: only Y given → both W and Z estimated → unsupervised
+- MOFA "factor" = DIABLO "component"
+- hatched = missing samples
+
+**Details**
+
 MOFA is roughly PCA for multi-omics data. The CLL data in lab 01 come from this
 paper.
 
@@ -455,12 +554,11 @@ The hatched columns are missing samples.
   - per feature: which few features a factor uses (`spikeslab_weights`)
   - dropping factors that explain too little (`drop_factor_threshold`)
 
-**A noise model for each data type**
+**A noise model per data type, so all go in one model**
 
-- Gaussian for continuous data
-- Bernoulli for binary data, e.g. mutations
-- Poisson for counts
-- So mutations and expression can go into one model
+- Gaussian: continuous
+- Bernoulli: binary, e.g. mutations
+- Poisson: counts
 :::
 
 ::: {.column width="48%"}
@@ -478,6 +576,17 @@ fig_local_optima()
 ::::
 
 ::: notes
+**At a glance**
+
+- default: ARD prior per omic × factor
+- opt-in: `spikeslab_weights` (lab 01: on) · `drop_factor_threshold` (lab 01: off, 15 factors kept)
+- Bernoulli for mutations (set in lab 01) · wrong likelihood → no error, worse model
+- seed · several runs · keep best ELBO
+- short on time → skip the noise-model list
+- PAUSE ~min 72
+
+**Details**
+
 Left, top: the LASSO idea again. The audience has already seen weights go to
 zero, so "sparse" is not new. The point to make is which parts are automatic.
 Checked in MOFA2 1.20.2: by default only the ARD prior on the weights is on
@@ -532,6 +641,15 @@ PAUSE FOR QUESTIONS (~min 72).
 ::::
 
 ::: notes
+**At a glance**
+
+- same layout as MOFA, opposite approach
+- lab 03a: both on the same TCGA data
+- "component" = "factor" (say once)
+- click: keepX = grid axes from "Choosing the penalty" · tuned in `setup/`
+
+**Details**
+
 The point to get across is the symmetry with MOFA: the same data layout, but the
 opposite approach. In lab 03a students run both on the same TCGA data and
 compare them.
@@ -578,6 +696,15 @@ left at the default without anyone deciding on it.
 :::
 
 ::: notes
+**At a glance**
+
+- default "full" = 1 between omics (diagonal 0)
+- tutorials: 0.1 when classification matters most
+- labs use the default
+- ask: what would you choose for TCGA? no single right answer
+
+**Details**
+
 The default in mixOmics is "full": every pair of omics gets 1 (the diagonal is
 always 0). The mixOmics DIABLO tutorials often use 0.1 when classification is
 the main aim, giving up some agreement between the omics for better separation.
@@ -616,6 +743,13 @@ question.
 ::::
 
 ::: notes
+**At a glance**
+
+- check off the learning objectives out loud
+- linearity: 20 s · common ML question
+
+**Details**
+
 Go back to the learning objectives and check them off out loud. If something
 did not come across, it is better to find out now than during the lab.
 
@@ -634,6 +768,11 @@ a machine-learning background.
 | **02** | The same cohort with mixOmics DIABLO |
 | **03a** | MOFA vs DIABLO on TCGA-BRCA: run and interpret |
 | **03b** | **Write your own code** |
+
+In **03b** you write the analysis yourselves:
+
+- describe a factor using a covariate that your group chooses
+- then leave out one omic and check whether the integration added anything
 :::
 
 ::: {.column width="45%"}
@@ -644,16 +783,18 @@ pixi run check
 ```
 
 - It should print `Environment looks good.`
-
-In **03b** you write the analysis yourselves:
-
-- describe a factor using a covariate that your group chooses
-- then leave out one omic and check whether the integration added anything
 :::
 
 ::::
 
 ::: notes
+**At a glance**
+
+- 03b: no single right answer · compare at the end
+- mofapy2 version warning is harmless
+
+**Details**
+
 Say clearly that 03b has no single right answer and that groups will get
 different results. That is intended, and we compare them at the end.
 

@@ -22,6 +22,32 @@ You work in RStudio on the course server. Everything is installed already.
    should read *Everything the labs need is here.* If you see `FAIL` or `WARN`,
    tell us now rather than later.
 
+### No access to the course server? Use a GitHub Codespace
+
+A Codespace is the same RStudio running in your browser on a GitHub machine,
+so you need to install nothing. You need a free GitHub account; the free
+allowance (120 core-hours a month, about 30 hours on the machine we use) is
+plenty for the lab.
+
+1. Open the course repository on GitHub and click **Code → Codespaces →
+   Create codespace on main**. If you are offered a machine type, choose
+   **4-core**.
+2. Wait about a minute. A browser tab opens with RStudio. If it doesn't, open the
+   **Ports** tab at the bottom and click the globe next to port 8787.
+3. In RStudio's Files pane, open `multiomics_integration_course`, then click
+   `multiomics_integration_course.Rproj` to open it as a project.
+4. Continue from step 3 above: run `source("setup/check_server.R")` and work
+   through the labs.
+
+Good to know:
+- **Save your results out.** In the Files pane, tick the rendered `.html`, then
+  **More → Export**. The Codespace is deleted after 30 days of not being used.
+- **Stop it when you finish** (the Codespaces menu on github.com → Stop codespace)
+  so you don't use up your allowance. It also stops by itself after 30 minutes
+  of inactivity.
+- **Docker instead:** if you prefer to run it on your own computer, see the
+  Docker section in the `README.md`.
+
 ## 2. The labs, in this order
 
 Open each file in `labs/`, then press **Knit** (top of the editor) to produce

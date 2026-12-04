@@ -26,6 +26,10 @@ RUN python3 -m venv /opt/kimn20-venv \
 COPY --chown=rstudio:rstudio . /home/rstudio/multiomics_integration_course
 
 # The precomputed CLL model that lab 01 loads, so it works without reaching EBI.
-RUN curl -fsSL -o /home/rstudio/multiomics_integration_course/data/MOFA2_CLL.rds \
-      https://ftp.ebi.ac.uk/pub/databases/mofa/cll_vignette/MOFA2_CLL.rds \
- && chown rstudio:rstudio /home/rstudio/multiomics_integration_course/data/MOFA2_CLL.rds
+# Best effort: some build networks cannot reach EBI, and lab 01 downloads the
+# file itself on first use if it is missing.
+RUN ( curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+        -o /home/rstudio/multiomics_integration_course/data/MOFA2_CLL.rds \
+        https://ftp.ebi.ac.uk/pub/databases/mofa/cll_vignette/MOFA2_CLL.rds \
+      && chown rstudio:rstudio /home/rstudio/multiomics_integration_course/data/MOFA2_CLL.rds ) \
+ || echo "MOFA2_CLL.rds not downloaded; lab 01 will fetch it on first use"
